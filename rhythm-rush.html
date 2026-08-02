@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rhythm Rush</title>
+  <style>
+    :root { --ink:#eff4ff; --muted:#9cabca; --panel:#121a32; --line:#33405f; --cyan:#48e5ff; --pink:#ff5bbd; --yellow:#ffd75e; --violet:#9b7bff; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; overflow:hidden; color:var(--ink); font-family:ui-rounded, "Pretendard", system-ui, sans-serif; background:radial-gradient(circle at 20% 10%, #263f7b 0, transparent 32%),radial-gradient(circle at 85% 80%, #452366 0, transparent 32%),#070b18; }
+    .shell { width:min(940px,96vw); padding:24px 16px; }
+    .top { display:flex; align-items:end; justify-content:space-between; gap:20px; margin:0 auto 16px; max-width:680px; }
+    h1 { font-size:clamp(26px,5vw,44px); letter-spacing:-.06em; margin:0; font-weight:900; font-style:italic; text-shadow:3px 3px 0 #293767; }
+    .sub { color:var(--muted); font-size:13px; margin:6px 0 0; }
+    .score { text-align:right; font-variant-numeric:tabular-nums; }
+    .score small,.stat small { color:var(--muted); font-size:11px; letter-spacing:.12em; font-weight:bold; }
+    #score { font-size:30px; font-weight:900; line-height:1; }
+    .game-wrap { position:relative; max-width:680px; margin:auto; border:1px solid #53628a; border-radius:18px; overflow:hidden; box-shadow:0 24px 70px #0008, inset 0 1px #fff2; background:#0b1123; }
+    #game { display:block; width:100%; height:auto; aspect-ratio: 4/5; touch-action:none; }
+    .hud { display:grid; grid-template-columns:repeat(3,1fr); position:absolute; inset:15px 18px auto; pointer-events:none; text-align:center; }
+    .stat b { display:block; margin-top:1px; font-size:20px; }
+    .stat:first-child { text-align:left; }.stat:last-child { text-align:right; }
+    #judgement { position:absolute; top:39%; left:50%; transform:translate(-50%,-50%) scale(.8); opacity:0; font-size:clamp(25px,6vw,44px); font-style:italic; font-weight:1000; text-shadow:2px 3px #111; pointer-events:none; transition:opacity .12s, transform .12s; }
+    #judgement.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+    .keys { display:grid; grid-template-columns:repeat(4,1fr); gap:9px; max-width:680px; margin:14px auto 0; }
+    .key { border:1px solid #61709b; border-radius:10px; background:linear-gradient(#26345b,#17213d); min-height:61px; display:grid; place-items:center; color:#fff; font-weight:900; font-size:22px; box-shadow:0 4px 0 #070b18; user-select:none; transition:transform .06s, filter .06s, background .06s; }
+    .key.active { transform:translateY(4px); filter:brightness(1.45); box-shadow:none; background:linear-gradient(#526db9,#273b72); }
+    .help { display:flex; justify-content:space-between; max-width:680px; margin:12px auto; color:var(--muted); font-size:12px; }
+    .overlay { position:absolute; inset:0; display:grid; place-items:center; text-align:center; background:linear-gradient(#07102699,#071026d9); padding:30px; z-index:3; }
+    .overlay.hidden { display:none; }
+    .overlay h2 { margin:0 0 10px; font-size:clamp(28px,7vw,48px); font-style:italic; letter-spacing:-.05em; }
+    .overlay p { color:#c2cce5; margin:0 0 22px; line-height:1.6; }
+    button { border:0; border-radius:999px; padding:13px 24px; color:#06111e; background:var(--cyan); font-weight:900; font-size:16px; cursor:pointer; box-shadow:0 5px 0 #0c849d; }
+    button:active { transform:translateY(4px); box-shadow:0 1px 0 #0c849d; }
+    .tips { max-width:680px; margin:16px auto 0; display:flex; justify-content:center; gap:8px; flex-wrap:wrap; color:#cbd6f0; font-size:12px; }
+    .tips span { border:1px solid #425174; border-radius:999px; padding:5px 10px; background:#111a31b8; }
+    @media (max-width:480px) { .shell{padding:14px 8px}.top{padding:0 5px}.key{min-height:54px}.help{padding:0 4px} }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="top"><div><h1>RHYTHM RUSH</h1><p class="sub">NEON SKYLINE · 30초 챌린지</p></div><div class="score"><small>SCORE</small><div id="score">000000</div></div></header>
+    <section class="game-wrap" aria-label="리듬 게임"><canvas id="game" width="680" height="850"></canvas><div class="hud"><div class="stat"><small>COMBO</small><b id="combo">0</b></div><div class="stat"><small>ACCURACY</small><b id="accuracy">100%</b></div><div class="stat"><small>TIME</small><b id="time">60.0</b></div></div><div id="judgement" aria-live="polite"></div><div class="overlay" id="overlay"><div><h2>READY?</h2><p>내려오는 타일이 판정선에 닿을 때<br><b>D · F · J · K</b>를 눌러보세요.</p><button id="start">게임 시작</button></div></div></section>
+    <div class="keys" aria-label="조작 키"><div class="key" data-lane="0">D</div><div class="key" data-lane="1">F</div><div class="key" data-lane="2">J</div><div class="key" data-lane="3">K</div></div>
+    <div class="help"><span>키보드 또는 버튼 터치</span><span>PERFECT ±95ms · GOOD ±180ms</span></div>
+    <div class="tips"><span>흰색 타일: 일반 노트</span><span>색 타일: 강한 박자</span><span>놓치면 콤보가 초기화됩니다</span></div>
+  </main>
+  <script>
+  (() => {
+    const c=document.querySelector('#game'), x=c.getContext('2d'), W=c.width,H=c.height, lanes=4, laneW=W/lanes, judgeY=H-130;
+    const els={score:document.querySelector('#score'),combo:document.querySelector('#combo'),accuracy:document.querySelector('#accuracy'),time:document.querySelector('#time'),overlay:document.querySelector('#overlay'),start:document.querySelector('#start'),judge:document.querySelector('#judgement')};
+    const keys={d:0,f:1,j:2,k:3,arrowleft:0,arrowdown:1,arrowup:2,arrowright:3}; let notes=[],running=false,startAt=0,last=0,score=0,combo=0,hits=0,total=0,ended=false,audio;
+    const colors=['#48e5ff','#ff5bbd','#ffd75e','#9b7bff'];
+    function makeChart(){ const pattern=[0,1,2,3,2,1,0,2,1,3,0,1,3,2,0,3,1,2,0,1,2,3,0,2,3,1,0,3,2,1,0,1,3,2,0,2,1,3,0,1,2,3,1,0,2,3,0,2]; notes=pattern.map((lane,i)=>({lane,time:2+i*.57+(i%7===3?.12:0),hit:false,miss:false,accent:i%4===0})); total=notes.length; }
+    function draw(now){ x.clearRect(0,0,W,H); const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#16234a');bg.addColorStop(.55,'#0d1631');bg.addColorStop(1,'#090d1c');x.fillStyle=bg;x.fillRect(0,0,W,H); for(let i=0;i<lanes;i++){ x.fillStyle=i%2?'#101b39aa':'#0d1730aa';x.fillRect(i*laneW,0,laneW,H);x.strokeStyle='#50628a55';x.lineWidth=2;x.strokeRect(i*laneW,0,laneW,H); } x.fillStyle='#fff';x.globalAlpha=.18;x.fillRect(0,judgeY-5,W,10);x.globalAlpha=1;
+      const t=(now-startAt)/1000; notes.forEach(n=>{if(n.hit||n.miss)return;const noteH=n.accent?36:27;const y=judgeY-noteH/2+(n.time-t)*-330;if(y<-80)return; const left=n.lane*laneW+13; x.shadowBlur=18;x.shadowColor=colors[n.lane];x.fillStyle=n.accent?colors[n.lane]:'#e9f2ff';x.fillRect(left,y,laneW-26,noteH);x.shadowBlur=0;x.fillStyle=n.accent?'#071321':'#8799bb';x.fillRect(left+7,y+7,laneW-40,4);});
+    }
+    function sound(type){ try{audio??=new AudioContext();const o=audio.createOscillator(),g=audio.createGain();o.type=type==='miss'?'sawtooth':'sine';o.frequency.value=type==='perfect'?720:type==='good'?480:150;g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.12);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.13);}catch(e){} }
+    function judge(label,color){els.judge.textContent=label;els.judge.style.color=color;els.judge.classList.remove('show');void els.judge.offsetWidth;els.judge.classList.add('show');setTimeout(()=>els.judge.classList.remove('show'),210);}
+    function tap(lane){if(!running)return;document.querySelector(`.key[data-lane="${lane}"]`).classList.add('active');setTimeout(()=>document.querySelector(`.key[data-lane="${lane}"]`).classList.remove('active'),85);const t=(performance.now()-startAt)/1000;let best=null,bestDiff=Infinity;notes.forEach(n=>{if(!n.hit&&!n.miss&&n.lane===lane&&Math.abs(n.time-t)<bestDiff){best=n;bestDiff=Math.abs(n.time-t)}});if(!best||bestDiff>.18){combo=0;judge('MISS','#ff719d');sound('miss');return;}best.hit=true;hits++;combo++;if(bestDiff<.095){score+=1000+combo*5;judge('PERFECT',colors[lane]);sound('perfect')}else{score+=600+combo*3;judge('GOOD','#ffd75e');sound('good')} update();}
+    function update(){els.score.textContent=String(score).padStart(6,'0');els.combo.textContent=combo;els.accuracy.textContent=`${total?Math.round(hits/total*100):100}%`;}
+    function frame(now){if(!running)return;const t=(now-startAt)/1000;notes.forEach(n=>{if(!n.hit&&!n.miss&&t-n.time>.19){n.miss=true;combo=0;judge('MISS','#ff719d');}});els.time.textContent=Math.max(0,30-t).toFixed(1);update();draw(now);if(t>=30||notes.every(n=>n.hit||n.miss)){finish()}else requestAnimationFrame(frame);}
+    function begin(){makeChart();score=combo=hits=0;ended=false;update();els.overlay.classList.add('hidden');running=true;startAt=performance.now();requestAnimationFrame(frame);}
+    function finish(){if(ended)return;ended=true;running=false;const grade=hits/total>.9?'S':hits/total>.75?'A':hits/total>.55?'B':'C';els.overlay.innerHTML=`<div><h2>${grade} RANK</h2><p>점수 <b>${String(score).padStart(6,'0')}</b> · 정확도 <b>${Math.round(hits/total*100)}%</b><br>다시 한 번 리듬을 타볼까요?</p><button id="again">다시 하기</button></div>`;els.overlay.classList.remove('hidden');document.querySelector('#again').addEventListener('click',begin);}
+    document.addEventListener('keydown',e=>{const lane=keys[e.key.toLowerCase()];if(lane!==undefined){e.preventDefault();if(!e.repeat)tap(lane)}});document.querySelectorAll('.key').forEach(b=>{b.addEventListener('pointerdown',()=>tap(+b.dataset.lane));});els.start.addEventListener('click',begin);draw(0);
+  })();
+  </script>
+</body>
+</html>
